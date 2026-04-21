@@ -1,0 +1,5 @@
+Flask>=3.0,<4
+fpdf2>=2.7,<3
+gunicorn>=22,<24
+openai>=1.30,<2
+python-dotenv>=1.0,<2
