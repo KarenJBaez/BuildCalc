@@ -66,7 +66,7 @@ class PresupuestoPDF(FPDF):
 
     def header(self) -> None:
         self._ensure_font()
-        self.set_fill_color(47, 74, 60)
+        self.set_fill_color(34, 34, 34)
         self.rect(0, 0, 210, 26, style="F")
         self.set_text_color(255, 255, 255)
         self.set_xy(18, 7)
@@ -129,12 +129,12 @@ class PresupuestoPDF(FPDF):
         ]
 
         for label, valor in filas:
-            self.set_fill_color(250, 248, 245)
+            self.set_fill_color(244, 244, 244)
             self.cell(92, 8, label, border="B", fill=True)
             self.cell(82, 8, valor, border="B", align="R", fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
         self.ln(6)
-        self.set_fill_color(47, 74, 60)
+        self.set_fill_color(34, 34, 34)
         self.set_text_color(255, 255, 255)
         self.set_font(self._unicode_font_name, "", 11)
         self.cell(120, 10, "Total estimado", fill=True)
