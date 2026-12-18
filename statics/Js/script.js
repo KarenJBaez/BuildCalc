@@ -13,6 +13,12 @@
     const precioInput = document.getElementById("precio-m2");
     const monedaInput = document.getElementById("moneda");
     const cotizacionInput = document.getElementById("cotizacion");
+    const cotizacionStatus = document.getElementById("cotizacion-status");
+    const cotizacionAuto = document.getElementById("cotizacion-auto");
+    let modoAuto = true;
+    let ultimaCotizacion = null;
+    let consultaValida = false;
+    let consultandoCotizacion = false;
     const cotizacionWrap = document.getElementById("cotizacion-wrap");
     const superficies = Object.fromEntries(["cochera","pergola","deck"].map(k => [k, document.getElementById("extra-" + k)]));
     const extrasSelect = document.getElementById("extras");
@@ -139,17 +145,67 @@
         });
     });
 
-    [m2Input, precioInput, extrasSelect, cotizacionInput, ...Object.values(superficies)].forEach((input) => {
+    [m2Input, precioInput, extrasSelect, ...Object.values(superficies)].forEach((input) => {
         input.addEventListener("input", () => {
             invalidarResultado();
             actualizarResumen();
         });
     });
 
+    async function actualizarCotizacion() {
+        if (consultandoCotizacion) return;
+        consultandoCotizacion = true;
+        try {
+            const r = await fetch("/api/cotizacion", { cache: "no-store" });
+            if (!r.ok) throw new Error("sin cotización");
+            const data = await r.json();
+            if (!Number.isFinite(data.venta) || data.venta <= 0) throw new Error("dato inválido");
+            const fecha = new Date(data.fechaActualizacion);
+            if (Number.isNaN(fecha.getTime())) throw new Error("fecha inválida");
+            ultimaCotizacion = data;
+            consultaValida = true;
+            if (modoAuto) {
+                const fechaLocal = new Intl.DateTimeFormat("es-AR", {
+                    dateStyle: "short", timeStyle: "short", timeZone: "America/Argentina/Buenos_Aires"
+                }).format(fecha);
+                cotizacionStatus.textContent = "Blue venta: " + formatMoney(data.venta, "ARS") + " · Ámbito (vía DolarApi) · " + fechaLocal + (ultimoPayloadCalc ? " · Aplicable al recalcular." : "");
+                if (!ultimoPayloadCalc && !btnCalcular.disabled) {
+                    cotizacionInput.value = data.venta;
+                }
+            }
+        } catch {
+            consultaValida = false;
+            if (modoAuto) {
+                if (!ultimoPayloadCalc) cotizacionInput.value = "";
+                cotizacionStatus.textContent = "Cotización automática no disponible. Ingresá un valor manual.";
+            }
+        } finally {
+            consultandoCotizacion = false;
+        }
+    }
+
+    cotizacionInput.addEventListener("input", () => {
+        modoAuto = false;
+        cotizacionStatus.textContent = "Cotización manual";
+        invalidarResultado();
+    });
+    cotizacionAuto.addEventListener("click", () => {
+        modoAuto = true;
+        invalidarResultado();
+        if (consultaValida && ultimaCotizacion) cotizacionInput.value = ultimaCotizacion.venta;
+        else cotizacionInput.value = "";
+        actualizarCotizacion();
+    });
     monedaInput.addEventListener("change", () => {
         cotizacionWrap.hidden = monedaInput.value !== "ARS";
         invalidarResultado();
+        if (monedaInput.value === "ARS" && modoAuto) {
+            if (consultaValida && ultimaCotizacion) cotizacionInput.value = ultimaCotizacion.venta;
+            actualizarCotizacion();
+        }
     });
+    actualizarCotizacion();
+    setInterval(actualizarCotizacion, 300000);
 
     const superficieRapida = document.getElementById("superficie-rapida");
     const superficieValor = document.getElementById("superficie-valor");
@@ -212,7 +268,7 @@
             data.precio_m2, data.moneda
         )}</strong> / m²
             </p>
-            ${data.moneda === "ARS" ? `<p class="small text-muted">Cotización ingresada: ${formatMoney(data.cotizacion, "ARS")} por USD · Equivalente: ${formatMoney(data.total_usd, "USD")}</p>` : ""}
+            ${data.moneda === "ARS" ? `<p class="small text-muted">Cotización aplicada: ${formatMoney(data.cotizacion, "ARS")} por USD · Equivalente: ${formatMoney(data.total_usd, "USD")}</p>` : ""}
             <p class="small text-muted">Desglose porcentual orientativo del costo de vivienda.</p>
             ${renderCostChart(data)}
             <div class="result-table" role="region" aria-label="Desglose del presupuesto">
@@ -389,6 +445,13 @@
             return;
         }
         const moneda = monedaInput.value;
+        if (moneda === "ARS" && modoAuto) {
+            if (!consultaValida || !ultimaCotizacion) {
+                showError("No hay cotización automática disponible. Ingresá un valor manual.");
+                return;
+            }
+            cotizacionInput.value = ultimaCotizacion.venta;
+        }
         const cotizacion = moneda === "ARS" ? Number(cotizacionInput.value) : null;
         if (moneda === "ARS" && (!Number.isFinite(cotizacion) || cotizacion <= 0 || cotizacion > 100000000)) {
             showError("Ingresá la cotización en pesos por dólar.");
