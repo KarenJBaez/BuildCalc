@@ -36,10 +36,10 @@ def _resolver_fuente_unicode() -> tuple[str, str] | None:
     return str(p), "BuildCalcFont"
 
 
-def _fmt_ars(n: int | float) -> str:
+def _fmt_moneda(n: int | float, moneda: str) -> str:
     s = f"{n:,.2f}" if n % 1 else f"{n:,.0f}"
     s = s.replace(",", "_").replace(".", ",").replace("_", ".")
-    return f"$ {s}"
+    return f"{moneda} {s}"
 
 
 class PresupuestoPDF(FPDF):
@@ -86,7 +86,7 @@ class PresupuestoPDF(FPDF):
         self.multi_cell(
             0,
             4,
-            "Estimación en ARS. No reemplaza pliegos, mediciones ni cotizaciones "
+            f"Estimación en {self.datos['moneda']}. No reemplaza pliegos, mediciones ni cotizaciones "
             "de proveedores. Documento generado con BuildCalc.",
             align="C",
         )
@@ -98,6 +98,8 @@ class PresupuestoPDF(FPDF):
         self._ensure_font()
         d = self.datos
         pct = d["desglose_porcentajes"]
+        def fmt(n):
+            return _fmt_moneda(n, d["moneda"])
         hoy = date.today().strftime("%d/%m/%Y")
 
         self.set_font(self._unicode_font_name, "", 12)
@@ -106,7 +108,9 @@ class PresupuestoPDF(FPDF):
         self.set_text_color(92, 88, 82)
         self.cell(0, 6, f"Fecha: {hoy}")
         self.ln(8)
-        self.multi_cell(0, 5, "Valores ficticios de demostración; no representan precios de mercado." if d["es_demo"] else "Estimación con costo por m² ingresado por el usuario.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.multi_cell(0, 5, "Costo por m² ingresado por el usuario." if d["personalizado"] else "Estimación con precios de referencia.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        if d["moneda"] == "ARS":
+            self.multi_cell(0, 5, f"Cotización ingresada: {fmt(d['cotizacion'])} por USD. Equivalente: {_fmt_moneda(d['total_usd'], 'USD')}.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         self.ln(4)
         self.set_text_color(28, 27, 25)
 
@@ -114,31 +118,32 @@ class PresupuestoPDF(FPDF):
         filas = [
             ("Superficie estimada", f"{d['m2']} m²"),
             ("Tipo de obra", tipo_etiqueta(d["tipo"])),
-            ("Referencia aplicada", _fmt_ars(d["precio_m2"]) + " / m²"),
-            ("Subtotal (m² × referencia)", _fmt_ars(d["subtotal"])),
+            ("Referencia aplicada", fmt(d["precio_m2"]) + " / m²"),
+            ("Subtotal (m² × referencia)", fmt(d["subtotal"])),
             (
-                f"Materiales ({pct['materiales']} % del subtotal)",
-                _fmt_ars(d["materiales"]),
+                f"Materiales ({pct['materiales']} % orientativo)",
+                fmt(d["materiales"]),
             ),
             (
-                f"Mano de obra ({pct['mano_obra']} % del subtotal)",
-                _fmt_ars(d["mano_obra"]),
+                f"Mano de obra ({pct['mano_obra']} % orientativo)",
+                fmt(d["mano_obra"]),
             ),
-            (f"Otros ({pct['otros']} % del subtotal)", _fmt_ars(d["otros"])),
-            ("Extras", _fmt_ars(d["extras"])),
+            (f"Otros ({pct['otros']} % orientativo)", fmt(d["otros"])),
+            *[(f"{a['nombre']} ({a['m2']:g} m²)", fmt(a["total"])) for a in d["adicionales"]],
+            ("Otros adicionales", fmt(d["otros_adicionales"])),
         ]
 
         for label, valor in filas:
             self.set_fill_color(244, 244, 244)
-            self.cell(92, 8, label, border="B", fill=True)
-            self.cell(82, 8, valor, border="B", align="R", fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            self.cell(95, 8, label, border="B", fill=True)
+            self.cell(79, 8, valor, border="B", align="R", fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
         self.ln(6)
         self.set_fill_color(34, 34, 34)
         self.set_text_color(255, 255, 255)
         self.set_font(self._unicode_font_name, "", 11)
-        self.cell(120, 10, "Total estimado", fill=True)
-        self.cell(54, 10, _fmt_ars(d["total"]), align="R", fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.cell(95, 10, "Total estimado", fill=True)
+        self.cell(79, 10, fmt(d["total"]), align="R", fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         self.set_text_color(28, 27, 25)
 
         raw = self.output()
