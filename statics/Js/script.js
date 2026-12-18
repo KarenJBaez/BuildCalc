@@ -27,6 +27,7 @@
 
     let tipoSeleccionado = null;
     let ultimoPayloadCalc = null;
+    let versionFormulario = 0;
 
     const currency = new Intl.NumberFormat("es-AR", {
         style: "currency",
@@ -103,6 +104,24 @@
         btnCalcular.textContent = loading ? "Calculando…" : "Calcular presupuesto";
     }
 
+    function actualizarResumen() {
+        const precioPropio = precioInput.value === "" ? null : Number(precioInput.value);
+        if (precioPropio !== null && Number.isFinite(precioPropio) && precioPropio > 0) {
+            tipoResumen.textContent = "Costo personalizado: " + formatMoney(precioPropio) + " por m².";
+        } else if (tipoSeleccionado && valoresM2[tipoSeleccionado] != null) {
+            tipoResumen.textContent = "Costo ficticio de demostración: " + formatMoney(valoresM2[tipoSeleccionado]) + " por m².";
+        } else {
+            tipoResumen.textContent = "";
+        }
+    }
+
+    function invalidarResultado() {
+        versionFormulario += 1;
+        ultimoPayloadCalc = null;
+        resultado.classList.add("d-none");
+        clearError();
+    }
+
     function setTipoSeleccionado(tipo) {
         tipoSeleccionado = tipo;
         tipoButtons.forEach((btn) => {
@@ -110,21 +129,55 @@
             btn.classList.toggle("activo", active);
             btn.setAttribute("aria-pressed", active ? "true" : "false");
         });
-        const precio = valoresM2[tipo];
-        if (precio != null) {
-            tipoResumen.textContent =
-                "Seleccionado: " + formatMoney(precio) + " por m² (demo).";
-        } else {
-            tipoResumen.textContent = "";
-        }
+        actualizarResumen();
     }
 
     tipoButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
-            clearError();
+            if (tipoSeleccionado !== btn.dataset.tipo) invalidarResultado();
             setTipoSeleccionado(btn.dataset.tipo);
         });
     });
+
+    [m2Input, precioInput, extrasSelect].forEach((input) => {
+        input.addEventListener("input", () => {
+            invalidarResultado();
+            actualizarResumen();
+        });
+    });
+
+    const superficieRapida = document.getElementById("superficie-rapida");
+    const superficieValor = document.getElementById("superficie-valor");
+    const heroCalcular = document.getElementById("hero-calcular");
+    if (superficieRapida && superficieValor && heroCalcular) {
+        superficieRapida.addEventListener("input", () => {
+            superficieValor.textContent = superficieRapida.value + " m²";
+        });
+        heroCalcular.addEventListener("click", () => {
+            m2Input.value = superficieRapida.value;
+            invalidarResultado();
+        });
+    }
+
+    function renderCostChart(data) {
+        if (!Number.isFinite(data.total) || data.total <= 0) return "";
+        const items = [
+            ["Materiales", "materiales", data.materiales],
+            ["Mano de obra", "mano-obra", data.mano_obra],
+            ["Otros", "otros", data.otros],
+            ["Extras", "extras", data.extras],
+        ].filter(([, , valor]) => Number.isFinite(valor) && valor > 0);
+        const bar = items.map(([, clase, valor]) =>
+            `<span class="cost-chart-segment segment-${clase}" style="width:${100 * valor / data.total}%"></span>`
+        ).join("");
+        const key = items.map(([nombre, clase, valor]) =>
+            `<li><span class="cost-chart-swatch segment-${clase}"></span>${nombre} ${(100 * valor / data.total).toFixed(1).replace(".", ",")}%</li>`
+        ).join("");
+        return `<figure class="cost-chart" aria-label="Distribución del costo total">
+            <div class="cost-chart-bar" aria-hidden="true">${bar}</div>
+            <ul class="cost-chart-key">${key}</ul>
+        </figure>`;
+    }
 
     function renderResultado(data) {
         const pct = data.desglose_porcentajes || desglosePct;
@@ -153,6 +206,7 @@
             data.precio_m2
         )}</strong> / m²
             </p>
+            ${renderCostChart(data)}
             <div class="result-table" role="region" aria-label="Desglose del presupuesto">
                 ${cuerpo}
             </div>
@@ -328,6 +382,7 @@
             return;
         }
         const payload = { m2, tipo: tipoSeleccionado, extras, precio_m2: precio };
+        const versionSolicitud = versionFormulario;
         ultimoPayloadCalc = null;
         setLoading(true);
         resultado.classList.add("d-none");
@@ -349,12 +404,13 @@
                 return data;
             })
             .then((data) => {
+                if (versionSolicitud !== versionFormulario) return;
                 ultimoPayloadCalc = payload;
                 renderResultado(data);
                 resultado.scrollIntoView({ behavior: "smooth", block: "nearest" });
             })
             .catch((err) => {
-                showError(err.message || "Hubo un error de conexión.");
+                if (versionSolicitud === versionFormulario) showError(err.message || "Hubo un error de conexión.");
             })
             .finally(() => {
                 setLoading(false);

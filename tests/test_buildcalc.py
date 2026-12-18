@@ -38,7 +38,7 @@ class APITests(unittest.TestCase):
     def test_pagina_y_estaticos(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        for ruta in ("/static/IMG/logo.svg", "/static/Js/script.js", "/static/css/styles.css"):
+        for ruta in ("/static/IMG/logo.svg", "/static/Js/script.js", "/static/css/styles.css", "/static/IMG/hero.jpg", "/static/IMG/casa-dos-plantas.webp"):
             self.assertIn(ruta, response.get_data(as_text=True))
             with self.client.get(ruta) as asset:
                 self.assertEqual(asset.status_code, 200)

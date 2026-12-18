@@ -12,6 +12,10 @@ Herramienta web de estimación preliminar de costos de construcción, desarrolla
 
 **Importante:** los precios predeterminados son ficticios. Para una estimación propia, ingresar valores actualizados por m² y extras. Los porcentajes son simplificaciones y no reemplazan cómputos ni cotizaciones profesionales.
 
+## Diseño
+
+Interfaz en negro y gris grafito, adaptable a escritorio y móvil. La portada incluye una imagen arquitectónica ilustrativa de una vivienda de dos plantas generada con IA; la imagen nocturna ya formaba parte del proyecto. No representan obras ejecutadas por la autora.
+
 ## Tecnologías
 
 Python, Flask, JavaScript, HTML, CSS, Bootstrap, fpdf2 y Gunicorn.

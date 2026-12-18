@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Estimación orientativa de presupuesto de obra por m². Herramienta clara para estudios y clientes.">
-    <title>BuildCalc — Presupuesto de obra</title>
+    <title>BuildCalc Studio — Presupuesto de obra</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
@@ -19,59 +19,34 @@
             <a class="brand-logo" href="/" aria-label="BuildCalc — inicio">
                 <img src="{{ url_for('static', filename='IMG/logo.svg') }}" width="120" height="32" alt="BuildCalc">
             </a>
-            <span class="brand-tag text-muted small d-none d-md-inline">Estimación de obra</span>
+            <a href="#calculadora" class="header-link">Calculadora <span aria-hidden="true">↗</span></a>
         </div>
     </header>
 
     <main>
         <section class="hero" aria-labelledby="hero-title">
-            <div class="container">
-                <p class="hero-eyebrow">Herramienta de estudio</p>
-                <h1 id="hero-title" class="hero-title">Presupuesto claro, en pocos pasos</h1>
+            <img class="hero-image" src="{{ url_for('static', filename='IMG/casa-dos-plantas.webp') }}" alt="Vivienda contemporánea de dos plantas con una estructura de hormigón y ventanales entre apoyos" width="1600" height="900" fetchpriority="high">
+            <div class="container hero-inner">
+                <p class="hero-eyebrow">Arquitectura &amp; presupuesto</p>
+                <h1 id="hero-title" class="hero-title">El costo de tu<br>próximo proyecto.</h1>
                 <p class="hero-lead">
-                    Obtené un desglose orientativo por categorías. Ingresá tu propio costo por m² o probá la calculadora con valores ficticios.
+                    Estimá el costo de construcción por m², desglosá los rubros y generá un presupuesto en PDF.
                 </p>
-                <a class="btn btn-primary btn-pill" href="#calculadora">Comenzar</a>
-            </div>
-        </section>
-
-        <section class="py-5 features">
-            <div class="container">
-                <div class="row g-4">
-                    <div class="col-md-4">
-                        <article class="feature-card h-100">
-                            <h2 class="h6 feature-title">Transparente</h2>
-                            <p class="mb-0 small text-muted">Subtotal por m², desglose y total sin sorpresas en pantalla.</p>
-                        </article>
-                    </div>
-                    <div class="col-md-4">
-                        <article class="feature-card h-100">
-                            <h2 class="h6 feature-title">Rápido</h2>
-                            <p class="mb-0 small text-muted">Ideal para una primera conversación con el cliente.</p>
-                        </article>
-                    </div>
-                    <div class="col-md-4">
-                        <article class="feature-card h-100">
-                            <h2 class="h6 feature-title">Serio</h2>
-                            <p class="mb-0 small text-muted">Pensado como apoyo al criterio profesional, no como cotización cerrada.</p>
-                        </article>
-                    </div>
+                <div class="hero-quick">
+                    <label class="hero-range-label" for="superficie-rapida">Superficie aproximada <output id="superficie-valor" for="superficie-rapida">100 m²</output></label>
+                    <input type="range" id="superficie-rapida" min="30" max="300" step="5" value="100">
+                    <div class="hero-range-limits"><span>30 m²</span><span>300 m²</span></div>
+                    <a class="btn btn-primary btn-pill" href="#calculadora" id="hero-calcular">Calcular presupuesto <span aria-hidden="true">↗</span></a>
                 </div>
-
-                <aside class="panel-reglas mt-4" id="panel-reglas" aria-labelledby="panel-reglas-title" hidden>
-                    <h2 id="panel-reglas-title" class="h6 panel-reglas__title mb-2">Criterios cargados desde el servidor</h2>
-                    <p class="panel-reglas__body small text-muted mb-0" id="panel-reglas-body">
-                        Sincronizando reglas de desglose…
-                    </p>
-                </aside>
             </div>
         </section>
 
         <section id="calculadora" class="py-5 section-calc" aria-labelledby="calc-title">
-            <div class="container narrow">
+            <div class="container calc-layout">
+                <div class="calc-main">
                 <header class="mb-4">
-                    <h2 id="calc-title" class="h3 mb-2">Calculadora</h2>
-                    <p class="text-muted mb-0">Completá los datos. Podés cambiar el tipo de obra en cualquier momento.</p>
+                    <h2 id="calc-title" class="calc-heading mb-2">Calculadora de obra</h2>
+                    <p class="text-muted mb-0">Ingresá los datos de tu proyecto para obtener una estimación.</p>
                 </header>
 
                 <div class="calc-card card border-0 shadow-sm">
@@ -85,7 +60,7 @@
                                            placeholder="Ej.: 120" autocomplete="off">
                                     <span class="input-group-text">m²</span>
                                 </div>
-                                <p class="form-text mb-0">Metros cuadrados a construir o refaccionar.</p>
+                                <p class="form-text mb-0">Superficie total a construir o refaccionar, sumando todos los niveles.</p>
                             </div>
 
                             <fieldset class="mb-4">
@@ -169,15 +144,26 @@
                     Los valores predeterminados son ficticios, para demostración. Los importes personalizados son estimaciones en pesos argentinos (ARS).
                     No reemplazan mediciones, pliegos ni cotizaciones de proveedores. Ingresá costos actualizados para tu obra y zona.
                 </p>
+                </div>
+                <aside class="calc-sidebar" aria-label="Criterios de estimación">
+                    <figure class="architecture-photo">
+                        <img src="{{ url_for('static', filename='IMG/hero.jpg') }}" alt="Vivienda moderna con grandes ventanales iluminados de noche" loading="lazy" width="1841" height="2560">
+                        <figcaption>Referencia arquitectónica</figcaption>
+                    </figure>
+                    <section class="panel-reglas" id="panel-reglas" aria-labelledby="panel-reglas-title" hidden>
+                        <h2 id="panel-reglas-title" class="h6 panel-reglas__title mb-2">Criterios del presupuesto</h2>
+                        <p class="small text-muted mb-0" id="panel-reglas-body">Sincronizando reglas de desglose…</p>
+                    </section>
+                </aside>
             </div>
         </section>
     </main>
 
     <footer class="site-footer py-4 mt-5">
         <div class="container text-center small text-muted">
-            <p class="mb-1">BuildCalc — Arquitectura y presupuesto</p>
+            <p class="mb-1 footer-brand">BuildCalc Studio</p>
             <p class="mb-0 stack-foot" id="stack-foot">
-                Stack: HTML + CSS + JavaScript en el navegador · Python (Flask) en el servidor
+                Desarrollado por Karen Jazmin Baez · <a href="https://github.com/KarenJBaez/BuildCalc" rel="noopener">GitHub</a>
             </p>
         </div>
     </footer>
