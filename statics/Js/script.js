@@ -10,6 +10,7 @@
 
     const form = document.getElementById("form-presupuesto");
     const m2Input = document.getElementById("m2");
+    const precioInput = document.getElementById("precio-m2");
     const extrasSelect = document.getElementById("extras");
     const proyectoInput = document.getElementById("proyecto-nombre");
     const ideaCliente = document.getElementById("idea-cliente");
@@ -30,7 +31,8 @@
     const currency = new Intl.NumberFormat("es-AR", {
         style: "currency",
         currency: "ARS",
-        maximumFractionDigits: 0,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
     });
 
     function formatMoney(value) {
@@ -63,14 +65,14 @@
                 }
                 panelReglasBody.textContent =
                     textoDesglose(desglosePct) +
-                    " Los mismos criterios viven en Python y se confirman por esta petición (JavaScript → API).";
+                    " Porcentajes orientativos.";
                 panelReglas.classList.remove("panel-reglas--error");
                 panelReglas.hidden = false;
             })
             .catch(() => {
                 panelReglasBody.textContent =
                     textoDesglose(desglosePct) +
-                    " Valores iniciales inyectados en HTML por el servidor; no se pudo volver a consultar la API.";
+                    " No se pudo actualizar la configuración.";
                 panelReglas.classList.add("panel-reglas--error");
                 panelReglas.hidden = false;
             });
@@ -111,7 +113,7 @@
         const precio = valoresM2[tipo];
         if (precio != null) {
             tipoResumen.textContent =
-                "Seleccionado: " + formatMoney(precio) + " por m² (referencia).";
+                "Seleccionado: " + formatMoney(precio) + " por m² (demo).";
         } else {
             tipoResumen.textContent = "";
         }
@@ -145,6 +147,7 @@
 
         resultado.innerHTML = `
             <h3 class="h5 mb-3">Resultado</h3>
+            <p class="small text-muted">${data.es_demo ? "Valores ficticios de demostración; no son precios de mercado." : "Estimación con costo ingresado por el usuario."}</p>
             <p class="small text-muted mb-3">
                 Superficie: <strong>${data.m2}</strong> m² · Referencia aplicada: <strong>${formatMoney(
             data.precio_m2
@@ -185,6 +188,7 @@
                 m2: ultimoPayloadCalc.m2,
                 tipo: ultimoPayloadCalc.tipo,
                 extras: ultimoPayloadCalc.extras,
+                precio_m2: ultimoPayloadCalc.precio_m2,
                 proyecto: proyecto,
             }),
         })
@@ -302,7 +306,7 @@
 
         const m2Raw = m2Input.value.trim().replace(",", ".");
         const m2 = parseFloat(m2Raw);
-        if (!m2Raw || Number.isNaN(m2) || m2 <= 0) {
+        if (!m2Raw || !Number.isFinite(m2) || m2 <= 0 || m2 > 1000000) {
             showError("Ingresá una superficie válida en m² (mayor a cero).");
             m2Input.focus();
             return;
@@ -313,19 +317,25 @@
             return;
         }
 
-        const extras = parseFloat(extrasSelect.value) || 0;
-        ultimoPayloadCalc = { m2: m2, tipo: tipoSeleccionado, extras: extras };
+        const extras = extrasSelect.value === "" ? 0 : Number(extrasSelect.value);
+        const precio = precioInput.value === "" ? null : Number(precioInput.value);
+        if (!Number.isFinite(extras) || extras < 0 || extras > 1000000000) {
+            showError("Ingresá extras válidos entre $0 y $1.000.000.000.");
+            return;
+        }
+        if (precio !== null && (!Number.isFinite(precio) || precio <= 0 || precio > 100000000)) {
+            showError("Ingresá un costo por m² válido.");
+            return;
+        }
+        const payload = { m2, tipo: tipoSeleccionado, extras, precio_m2: precio };
+        ultimoPayloadCalc = null;
         setLoading(true);
         resultado.classList.add("d-none");
 
         fetch("/calcular", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                m2: m2,
-                tipo: tipoSeleccionado,
-                extras: extras,
-            }),
+            body: JSON.stringify(payload),
         })
             .then(async (res) => {
                 const data = await res.json().catch(() => ({}));
@@ -339,6 +349,7 @@
                 return data;
             })
             .then((data) => {
+                ultimoPayloadCalc = payload;
                 renderResultado(data);
                 resultado.scrollIntoView({ behavior: "smooth", block: "nearest" });
             })

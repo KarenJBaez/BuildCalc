@@ -37,8 +37,8 @@ def _resolver_fuente_unicode() -> tuple[str, str] | None:
 
 
 def _fmt_ars(n: int | float) -> str:
-    n = int(round(n))
-    s = f"{n:,}".replace(",", ".")
+    s = f"{n:,.2f}" if n % 1 else f"{n:,.0f}"
+    s = s.replace(",", "_").replace(".", ",").replace("_", ".")
     return f"$ {s}"
 
 
@@ -86,7 +86,7 @@ class PresupuestoPDF(FPDF):
         self.multi_cell(
             0,
             4,
-            "Estimación referencial en ARS. No reemplaza pliegos, mediciones ni cotizaciones "
+            "Estimación en ARS. No reemplaza pliegos, mediciones ni cotizaciones "
             "de proveedores. Documento generado con BuildCalc.",
             align="C",
         )
@@ -101,11 +101,13 @@ class PresupuestoPDF(FPDF):
         hoy = date.today().strftime("%d/%m/%Y")
 
         self.set_font(self._unicode_font_name, "", 12)
-        self.cell(0, 7, self.proyecto, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.multi_cell(0, 7, self.proyecto, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         self.set_font(self._unicode_font_name, "", 10)
         self.set_text_color(92, 88, 82)
         self.cell(0, 6, f"Fecha: {hoy}")
-        self.ln(10)
+        self.ln(8)
+        self.multi_cell(0, 5, "Valores ficticios de demostración; no representan precios de mercado." if d["es_demo"] else "Estimación con costo por m² ingresado por el usuario.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.ln(4)
         self.set_text_color(28, 27, 25)
 
         self.set_font(self._unicode_font_name, "", 10)
@@ -139,7 +141,7 @@ class PresupuestoPDF(FPDF):
         self.cell(54, 10, _fmt_ars(d["total"]), align="R", fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         self.set_text_color(28, 27, 25)
 
-        raw = self.output(dest="S")
+        raw = self.output()
         if isinstance(raw, str):
             return raw.encode("latin-1")
         return raw
