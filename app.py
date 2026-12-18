@@ -13,6 +13,7 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 from bosquejo_ia import generar_bosquejo, ia_disponible
 from presupuesto_core import (
     VALORES_REFERENCIA_POR_M2,
+    PRECIO_ADICIONAL_M2,
     calcular_resultado,
     desglose_porcentajes,
     validar_entrada,
@@ -37,6 +38,7 @@ def home():
     return render_template(
         "index.html",
         valores_m2=VALORES_REFERENCIA_POR_M2,
+        precio_adicional=PRECIO_ADICIONAL_M2,
         desglose_pct=desglose_porcentajes(),
         ia_bosquejo=ia_disponible(),
     )
@@ -47,7 +49,7 @@ def api_config():
     return jsonify(
         {
             "ia_bosquejo": ia_disponible(),
-            "moneda": "ARS",
+            "moneda": "USD",
         }
     )
 
@@ -57,6 +59,8 @@ def api_reglas():
     return jsonify(
         {
             "valores_m2": VALORES_REFERENCIA_POR_M2,
+            "precio_adicional_m2": PRECIO_ADICIONAL_M2,
+            "moneda": "USD",
             "desglose_porcentajes": desglose_porcentajes(),
         }
     )

@@ -5,26 +5,39 @@ from presupuesto_core import calcular_resultado, validar_entrada
 
 
 class PresupuestoTests(unittest.TestCase):
-    def test_desglose_demo(self):
-        r = calcular_resultado(100, "medio", 15000)
-        self.assertEqual(r["total"], 135000)
-        self.assertEqual(r["materiales"] + r["mano_obra"] + r["otros"], r["subtotal"])
-        self.assertTrue(r["es_demo"])
+    def test_cuatro_tarifas(self):
+        for tipo, precio in [("tradicional_base", 1300), ("tradicional_premium", 1700), ("seco_base", 700), ("seco_premium", 1100)]:
+            with self.subTest(tipo=tipo):
+                r = calcular_resultado(100, tipo)
+                self.assertEqual(r["total"], 100 * precio)
+                self.assertEqual(r["materiales"] + r["mano_obra"] + r["otros"], r["subtotal"])
+                self.assertFalse(r["personalizado"])
+
+    def test_adicionales_y_conversion(self):
+        r = calcular_resultado(100, "tradicional_base", superficies={"cochera": 20, "pergola": 10, "deck": 5}, moneda="ARS", cotizacion=1200)
+        self.assertEqual(r["total_usd"], 140500)
+        self.assertEqual(r["total"], 168600000)
+        self.assertEqual(r["extras"], 12600000)
+        self.assertEqual(len(r["adicionales"]), 3)
+        self.assertEqual(r["moneda"], "ARS")
 
     def test_costo_propio(self):
-        r = calcular_resultado(50, "premium", 15000, 650000)
+        r = calcular_resultado(50, "tradicional_premium", 15000, 650000)
         self.assertEqual(r["total"], 32515000)
-        self.assertFalse(r["es_demo"])
+        self.assertTrue(r["personalizado"])
 
     def test_validacion(self):
         for dato in [
-            [], None, {"m2": 0, "tipo": "medio"},
-            {"m2": "NaN", "tipo": "medio"}, {"m2": True, "tipo": "medio"},
+            [], None, {"m2": 0, "tipo": "tradicional_base"},
+            {"m2": "NaN", "tipo": "tradicional_base"}, {"m2": True, "tipo": "tradicional_base"},
             {"m2": 50, "tipo": []}, {"m2": 50, "tipo": "otro"},
-            {"m2": 50, "tipo": "medio", "extras": "inf"},
-            {"m2": 50, "tipo": "medio", "extras": -1},
-            {"m2": 50, "tipo": "medio", "precio_m2": "NaN"},
-            {"m2": 50, "tipo": "medio", "precio_m2": 0},
+            {"m2": 50, "tipo": "tradicional_base", "extras": "inf"},
+            {"m2": 50, "tipo": "tradicional_base", "extras": -1},
+            {"m2": 50, "tipo": "tradicional_base", "precio_m2": "NaN"},
+            {"m2": 50, "tipo": "tradicional_base", "precio_m2": 0},
+            {"m2": 50, "tipo": "tradicional_base", "moneda": "ARS"},
+            {"m2": 50, "tipo": "tradicional_base", "moneda": "ARS", "cotizacion": -1},
+            {"m2": 50, "tipo": "tradicional_base", "superficies": {"deck": -1}},
         ]:
             with self.subTest(dato=dato):
                 _, error = validar_entrada(dato)
@@ -44,12 +57,12 @@ class APITests(unittest.TestCase):
                 self.assertEqual(asset.status_code, 200)
 
     def test_calculo(self):
-        response = self.client.post("/calcular", json={"m2": 60, "tipo": "medio", "precio_m2": 500000, "extras": 20000})
+        response = self.client.post("/calcular", json={"m2": 60, "tipo": "tradicional_base", "precio_m2": 500000, "extras": 20000})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["total"], 30020000)
 
     def test_pdf(self):
-        response = self.client.post("/exportar/pdf", json={"m2": 60, "tipo": "medio", "proyecto": "Vivienda Ñandú — Lote 5"})
+        response = self.client.post("/exportar/pdf", json={"m2": 60, "tipo": "tradicional_base", "proyecto": "Vivienda Ñandú — Lote 5", "moneda":"ARS", "cotizacion": 1200, "superficies": {"cochera": 20, "pergola": 10, "deck": 5}})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.mimetype, "application/pdf")
         self.assertTrue(response.data.startswith(b"%PDF"))
