@@ -11,6 +11,10 @@
     const form = document.getElementById("form-presupuesto");
     const m2Input = document.getElementById("m2");
     const precioInput = document.getElementById("precio-m2");
+    const monedaInput = document.getElementById("moneda");
+    const cotizacionInput = document.getElementById("cotizacion");
+    const cotizacionWrap = document.getElementById("cotizacion-wrap");
+    const superficies = Object.fromEntries(["cochera","pergola","deck"].map(k => [k, document.getElementById("extra-" + k)]));
     const extrasSelect = document.getElementById("extras");
     const proyectoInput = document.getElementById("proyecto-nombre");
     const ideaCliente = document.getElementById("idea-cliente");
@@ -29,15 +33,11 @@
     let ultimoPayloadCalc = null;
     let versionFormulario = 0;
 
-    const currency = new Intl.NumberFormat("es-AR", {
-        style: "currency",
-        currency: "ARS",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-    });
-
-    function formatMoney(value) {
-        return currency.format(Number(value) || 0);
+    function formatMoney(value, moneda = "USD") {
+        return new Intl.NumberFormat("es-AR", {
+            style: "currency", currency: moneda, currencyDisplay: "code",
+            minimumFractionDigits: 0, maximumFractionDigits: 2,
+        }).format(Number(value) || 0);
     }
 
     function textoDesglose(pct) {
@@ -73,7 +73,7 @@
             .catch(() => {
                 panelReglasBody.textContent =
                     textoDesglose(desglosePct) +
-                    " No se pudo actualizar la configuración.";
+                    " Porcentajes orientativos.";
                 panelReglas.classList.add("panel-reglas--error");
                 panelReglas.hidden = false;
             });
@@ -109,7 +109,7 @@
         if (precioPropio !== null && Number.isFinite(precioPropio) && precioPropio > 0) {
             tipoResumen.textContent = "Costo personalizado: " + formatMoney(precioPropio) + " por m².";
         } else if (tipoSeleccionado && valoresM2[tipoSeleccionado] != null) {
-            tipoResumen.textContent = "Costo ficticio de demostración: " + formatMoney(valoresM2[tipoSeleccionado]) + " por m².";
+            tipoResumen.textContent = "Costo de referencia: " + formatMoney(valoresM2[tipoSeleccionado]) + " por m².";
         } else {
             tipoResumen.textContent = "";
         }
@@ -139,11 +139,16 @@
         });
     });
 
-    [m2Input, precioInput, extrasSelect].forEach((input) => {
+    [m2Input, precioInput, extrasSelect, cotizacionInput, ...Object.values(superficies)].forEach((input) => {
         input.addEventListener("input", () => {
             invalidarResultado();
             actualizarResumen();
         });
+    });
+
+    monedaInput.addEventListener("change", () => {
+        cotizacionWrap.hidden = monedaInput.value !== "ARS";
+        invalidarResultado();
     });
 
     const superficieRapida = document.getElementById("superficie-rapida");
@@ -186,33 +191,36 @@
             ["Materiales (" + pct.materiales + " % del subtotal)", data.materiales],
             ["Mano de obra (" + pct.mano_obra + " % del subtotal)", data.mano_obra],
             ["Otros (" + pct.otros + " % del subtotal)", data.otros],
-            ["Extras", data.extras],
+            ...data.adicionales.map(a => [a.nombre + " (" + a.m2 + " m²)", a.total]),
+            ["Otros adicionales", data.otros_adicionales],
         ];
 
         const cuerpo = filas
             .map(
                 ([label, valor]) =>
                     `<div class="result-row"><span>${label}</span><strong>${formatMoney(
-                        valor
+                        valor, data.moneda
                     )}</strong></div>`
             )
             .join("");
 
         resultado.innerHTML = `
             <h3 class="h5 mb-3">Resultado</h3>
-            <p class="small text-muted">${data.es_demo ? "Valores ficticios de demostración; no son precios de mercado." : "Estimación con costo ingresado por el usuario."}</p>
+            <p class="small text-muted">${data.personalizado ? "Estimación con costo ingresado por el usuario." : "Estimación con precios de referencia."}</p>
             <p class="small text-muted mb-3">
-                Superficie: <strong>${data.m2}</strong> m² · Referencia aplicada: <strong>${formatMoney(
-            data.precio_m2
+                ${data.tipo_etiqueta} · Superficie: <strong>${data.m2}</strong> m² · Referencia aplicada: <strong>${formatMoney(
+            data.precio_m2, data.moneda
         )}</strong> / m²
             </p>
+            ${data.moneda === "ARS" ? `<p class="small text-muted">Cotización ingresada: ${formatMoney(data.cotizacion, "ARS")} por USD · Equivalente: ${formatMoney(data.total_usd, "USD")}</p>` : ""}
+            <p class="small text-muted">Desglose porcentual orientativo del costo de vivienda.</p>
             ${renderCostChart(data)}
             <div class="result-table" role="region" aria-label="Desglose del presupuesto">
                 ${cuerpo}
             </div>
             <div class="result-total mt-3 pt-3">
                 <span class="fw-medium">Total estimado</span>
-                <span class="result-total__amount">${formatMoney(data.total)}</span>
+                <span class="result-total__amount">${formatMoney(data.total, data.moneda)}</span>
             </div>
             <div class="result-actions mt-4 d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-outline-primary btn-pill" id="btn-pdf-descarga">
@@ -238,13 +246,7 @@
         fetch("/exportar/pdf", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                m2: ultimoPayloadCalc.m2,
-                tipo: ultimoPayloadCalc.tipo,
-                extras: ultimoPayloadCalc.extras,
-                precio_m2: ultimoPayloadCalc.precio_m2,
-                proyecto: proyecto,
-            }),
+            body: JSON.stringify({ ...ultimoPayloadCalc, proyecto }),
         })
             .then(async (res) => {
                 if (!res.ok) {
@@ -367,21 +369,33 @@
         }
 
         if (!tipoSeleccionado) {
-            showError("Elegí un tipo de obra: económico, medio o premium.");
+            showError("Elegí un sistema constructivo y nivel.");
             return;
         }
 
         const extras = extrasSelect.value === "" ? 0 : Number(extrasSelect.value);
         const precio = precioInput.value === "" ? null : Number(precioInput.value);
         if (!Number.isFinite(extras) || extras < 0 || extras > 1000000000) {
-            showError("Ingresá extras válidos entre $0 y $1.000.000.000.");
+            showError("Ingresá un importe adicional válido en USD.");
             return;
         }
         if (precio !== null && (!Number.isFinite(precio) || precio <= 0 || precio > 100000000)) {
             showError("Ingresá un costo por m² válido.");
             return;
         }
-        const payload = { m2, tipo: tipoSeleccionado, extras, precio_m2: precio };
+        const superficiesM2 = Object.fromEntries(Object.entries(superficies).map(([k, input]) => [k, input.value === "" ? 0 : Number(input.value)]));
+        if (Object.values(superficiesM2).some(v => !Number.isFinite(v) || v < 0 || v > 1000000)) {
+            showError("Ingresá superficies adicionales válidas.");
+            return;
+        }
+        const moneda = monedaInput.value;
+        const cotizacion = moneda === "ARS" ? Number(cotizacionInput.value) : null;
+        if (moneda === "ARS" && (!Number.isFinite(cotizacion) || cotizacion <= 0 || cotizacion > 100000000)) {
+            showError("Ingresá la cotización en pesos por dólar.");
+            cotizacionInput.focus();
+            return;
+        }
+        const payload = { m2, tipo: tipoSeleccionado, extras, precio_m2: precio, superficies: superficiesM2, moneda, cotizacion };
         const versionSolicitud = versionFormulario;
         ultimoPayloadCalc = null;
         setLoading(true);
