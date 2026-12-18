@@ -50,27 +50,27 @@ def validar_entrada(data):
     moneda = data.get("moneda", "USD")
     if moneda not in ("USD", "ARS"):
         return None, ({"error": "Seleccioná USD o ARS."}, 400)
+    if data.get("precio_m2") not in (None, ""):
+        return None, ({"error": "Usá uno de los precios definidos por sistema constructivo."}, 400)
     try:
         m2 = numero(data, "m2", 0.01, 1000000)
         extras = numero(data, "extras", 0, 1000000000, 0)
-        precio = None if data.get("precio_m2") in (None, "") else numero(data, "precio_m2", 0.01, 100000000)
         cotizacion = numero(data, "cotizacion", 0.01, 100000000) if moneda == "ARS" else None
         superficies = data.get("superficies", {})
         if not isinstance(superficies, dict) or any(k not in ADICIONALES for k in superficies):
             raise ValueError("superficies")
         superficies = {k: numero(superficies, k, 0, 1000000, 0) for k in ADICIONALES}
     except ValueError as e:
-        campos = {"m2": "superficie de vivienda", "extras": "otros adicionales", "precio_m2": "costo por m²",
+        campos = {"m2": "superficie de vivienda", "extras": "otros adicionales",
                   "cotizacion": "cotización (ARS por USD)", "superficies": "superficies adicionales"}
         campos.update({k: v for k, v in ADICIONALES.items()})
         return None, ({"error": f"Ingresá un valor válido para {campos.get(str(e), 'los datos del proyecto')}."}, 400)
-    return {"m2": m2, "tipo": tipo, "extras": extras, "precio_m2": precio,
+    return {"m2": m2, "tipo": tipo, "extras": extras,
             "superficies": superficies, "moneda": moneda, "cotizacion": cotizacion}, None
 
 
-def calcular_resultado(m2, tipo, extras=0, precio_m2=None, superficies=None, moneda="USD", cotizacion=None):
-    personalizado = precio_m2 is not None
-    precio_usd = precio_m2 if personalizado else VALORES_REFERENCIA_POR_M2[tipo]
+def calcular_resultado(m2, tipo, extras=0, superficies=None, moneda="USD", cotizacion=None):
+    precio_usd = VALORES_REFERENCIA_POR_M2[tipo]
     factor = cotizacion if moneda == "ARS" else 1
     superficies = superficies or {}
 
@@ -94,7 +94,7 @@ def calcular_resultado(m2, tipo, extras=0, precio_m2=None, superficies=None, mon
     return {
         "m2": m2, "tipo": tipo, "tipo_etiqueta": tipo_etiqueta(tipo),
         "precio_m2": convertir(precio_usd), "precio_m2_usd": precio_usd,
-        "personalizado": personalizado, "subtotal": subtotal,
+        "subtotal": subtotal,
         "materiales": materiales, "mano_obra": mano_obra, "otros": otros,
         "adicionales": adicionales, "otros_adicionales": extras_otros,
         "extras": extras_total, "total": round(subtotal + extras_total, 2),

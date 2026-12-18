@@ -10,7 +10,6 @@
 
     const form = document.getElementById("form-presupuesto");
     const m2Input = document.getElementById("m2");
-    const precioInput = document.getElementById("precio-m2");
     const monedaInput = document.getElementById("moneda");
     const cotizacionInput = document.getElementById("cotizacion");
     const cotizacionStatus = document.getElementById("cotizacion-status");
@@ -111,10 +110,7 @@
     }
 
     function actualizarResumen() {
-        const precioPropio = precioInput.value === "" ? null : Number(precioInput.value);
-        if (precioPropio !== null && Number.isFinite(precioPropio) && precioPropio > 0) {
-            tipoResumen.textContent = "Costo personalizado: " + formatMoney(precioPropio) + " por m².";
-        } else if (tipoSeleccionado && valoresM2[tipoSeleccionado] != null) {
+        if (tipoSeleccionado && valoresM2[tipoSeleccionado] != null) {
             tipoResumen.textContent = "Costo de referencia: " + formatMoney(valoresM2[tipoSeleccionado]) + " por m².";
         } else {
             tipoResumen.textContent = "";
@@ -145,7 +141,7 @@
         });
     });
 
-    [m2Input, precioInput, extrasSelect, ...Object.values(superficies)].forEach((input) => {
+    [m2Input, extrasSelect, ...Object.values(superficies)].forEach((input) => {
         input.addEventListener("input", () => {
             invalidarResultado();
             actualizarResumen();
@@ -262,7 +258,7 @@
 
         resultado.innerHTML = `
             <h3 class="h5 mb-3">Resultado</h3>
-            <p class="small text-muted">${data.personalizado ? "Estimación con costo ingresado por el usuario." : "Estimación con precios de referencia."}</p>
+            <p class="small text-muted">Estimación con precios de referencia.</p>
             <p class="small text-muted mb-3">
                 ${data.tipo_etiqueta} · Superficie: <strong>${data.m2}</strong> m² · Referencia aplicada: <strong>${formatMoney(
             data.precio_m2, data.moneda
@@ -430,13 +426,8 @@
         }
 
         const extras = extrasSelect.value === "" ? 0 : Number(extrasSelect.value);
-        const precio = precioInput.value === "" ? null : Number(precioInput.value);
         if (!Number.isFinite(extras) || extras < 0 || extras > 1000000000) {
             showError("Ingresá un importe adicional válido en USD.");
-            return;
-        }
-        if (precio !== null && (!Number.isFinite(precio) || precio <= 0 || precio > 100000000)) {
-            showError("Ingresá un costo por m² válido.");
             return;
         }
         const superficiesM2 = Object.fromEntries(Object.entries(superficies).map(([k, input]) => [k, input.value === "" ? 0 : Number(input.value)]));
@@ -458,7 +449,7 @@
             cotizacionInput.focus();
             return;
         }
-        const payload = { m2, tipo: tipoSeleccionado, extras, precio_m2: precio, superficies: superficiesM2, moneda, cotizacion };
+        const payload = { m2, tipo: tipoSeleccionado, extras, superficies: superficiesM2, moneda, cotizacion };
         const versionSolicitud = versionFormulario;
         ultimoPayloadCalc = null;
         setLoading(true);

@@ -11,7 +11,6 @@ class PresupuestoTests(unittest.TestCase):
                 r = calcular_resultado(100, tipo)
                 self.assertEqual(r["total"], 100 * precio)
                 self.assertEqual(r["materiales"] + r["mano_obra"] + r["otros"], r["subtotal"])
-                self.assertFalse(r["personalizado"])
 
     def test_adicionales_y_conversion(self):
         r = calcular_resultado(100, "tradicional_base", superficies={"cochera": 20, "pergola": 10, "deck": 5}, moneda="ARS", cotizacion=1200)
@@ -21,10 +20,10 @@ class PresupuestoTests(unittest.TestCase):
         self.assertEqual(len(r["adicionales"]), 3)
         self.assertEqual(r["moneda"], "ARS")
 
-    def test_costo_propio(self):
-        r = calcular_resultado(50, "tradicional_premium", 15000, 650000)
-        self.assertEqual(r["total"], 32515000)
-        self.assertTrue(r["personalizado"])
+    def test_no_acepta_precio_propio(self):
+        payload, err = validar_entrada({"m2": 50, "tipo": "tradicional_premium", "precio_m2": 650000})
+        self.assertIsNone(payload)
+        self.assertEqual(err[1], 400)
 
     def test_validacion(self):
         for dato in [
@@ -51,15 +50,16 @@ class APITests(unittest.TestCase):
     def test_pagina_y_estaticos(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
+        self.assertNotIn('id="precio-m2"', response.get_data(as_text=True))
         for ruta in ("/static/IMG/logo.svg", "/static/Js/script.js", "/static/css/styles.css", "/static/IMG/hero.jpg", "/static/IMG/casa-dos-plantas.webp"):
             self.assertIn(ruta, response.get_data(as_text=True))
             with self.client.get(ruta) as asset:
                 self.assertEqual(asset.status_code, 200)
 
     def test_calculo(self):
-        response = self.client.post("/calcular", json={"m2": 60, "tipo": "tradicional_base", "precio_m2": 500000, "extras": 20000})
+        response = self.client.post("/calcular", json={"m2": 60, "tipo": "tradicional_base", "extras": 20000})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json["total"], 30020000)
+        self.assertEqual(response.json["total"], 98000)
 
     def test_pdf(self):
         response = self.client.post("/exportar/pdf", json={"m2": 60, "tipo": "tradicional_base", "proyecto": "Vivienda Ñandú — Lote 5", "moneda":"ARS", "cotizacion": 1200, "superficies": {"cochera": 20, "pergola": 10, "deck": 5}})

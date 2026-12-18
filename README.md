@@ -4,7 +4,7 @@ Herramienta web de estimación preliminar de costos de construcción, desarrolla
 
 ## Funcionalidades
 
-- Cálculo por superficie, sistema constructivo, nivel, costo por m² y superficies adicionales; USD o ARS mediante cotización automática del dólar blue o manual.
+- Cálculo por superficie, sistema constructivo, nivel, tarifa definida por sistema y superficies adicionales; USD o ARS mediante cotización automática del dólar blue o manual.
 - Desglose orientativo de materiales (50 %), mano de obra (40 %) y otros (10 %).
 - Exportación de presupuestos en PDF.
 - API JSON con validación de datos.
