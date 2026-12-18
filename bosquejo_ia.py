@@ -8,7 +8,7 @@ from presupuesto_core import tipo_etiqueta
 
 
 def ia_disponible() -> bool:
-    return bool(os.environ.get("OPENAI_API_KEY", "").strip())
+    return os.environ.get("ENABLE_AI", "").lower() == "true" and bool(os.environ.get("OPENAI_API_KEY", "").strip())
 
 
 def generar_bosquejo(
@@ -28,7 +28,7 @@ def generar_bosquejo(
     except ImportError as e:
         raise RuntimeError("openai_not_installed") from e
 
-    client = OpenAI()
+    client = OpenAI(timeout=20.0, max_retries=0)
     contexto = []
     if m2 is not None:
         contexto.append(f"Superficie aproximada: {m2} m².")
