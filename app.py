@@ -1,9 +1,12 @@
 import re
+import unicodedata
+from math import isfinite
 from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, jsonify, Response
+from flask import Flask, render_template, request, jsonify, send_file
+from io import BytesIO
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
@@ -21,6 +24,12 @@ app = Flask(
     static_folder="statics",
     static_url_path="/static",
 )
+app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
+
+
+@app.errorhandler(413)
+def solicitud_demasiado_grande(_error):
+    return jsonify({"error": "La solicitud es demasiado grande."}), 413
 
 
 @app.route("/")
@@ -59,13 +68,13 @@ def calcular():
         return jsonify({"error": "Enviá los datos en formato JSON."}), 400
 
     data = request.get_json(silent=True)
-    payload, err = validar_entrada(data or {})
+    payload, err = validar_entrada(data)
     if err:
         body, code = err
         return jsonify(body), code
 
     assert payload is not None
-    out = calcular_resultado(payload["m2"], payload["tipo"], payload["extras"])
+    out = calcular_resultado(**payload)
     return jsonify(out)
 
 
@@ -74,37 +83,34 @@ def exportar_pdf():
     if not request.is_json:
         return jsonify({"error": "Enviá los datos en formato JSON."}), 400
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
     payload, err = validar_entrada(data)
     if err:
         body, code = err
         return jsonify(body), code
 
     assert payload is not None
-    resultado = calcular_resultado(payload["m2"], payload["tipo"], payload["extras"])
+    resultado = calcular_resultado(**payload)
 
     proyecto = data.get("proyecto") or "Presupuesto obra"
     if not isinstance(proyecto, str):
         proyecto = "Presupuesto obra"
-    proyecto = proyecto.strip()[:120] or "Presupuesto obra"
+    proyecto = " ".join(proyecto.split())[:120] or "Presupuesto obra"
 
     try:
         pdf_bytes = generar_pdf_bytes(proyecto, resultado)
     except Exception:
+        app.logger.exception("Error generando el PDF")
         return jsonify({"error": "No se pudo generar el PDF. Revisá fuentes del sistema o contactá soporte."}), 500
 
-    slug = re.sub(r"[^\w\s-]", "", proyecto, flags=re.UNICODE)[:40]
+    slug = unicodedata.normalize("NFKD", proyecto).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^\w\s-]", "", slug)[:40]
     slug = re.sub(r"[-\s]+", "-", slug).strip("-").lower() or "presupuesto"
     fname = f"buildcalc-{slug}-{date.today().isoformat()}.pdf"
 
-    return Response(
-        pdf_bytes,
-        mimetype="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{fname}"',
-            "Cache-Control": "no-store",
-        },
-    )
+    response = send_file(BytesIO(pdf_bytes), mimetype="application/pdf", as_attachment=True, download_name=fname)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.route("/api/bosquejo", methods=["POST"])
@@ -112,19 +118,27 @@ def api_bosquejo():
     if not request.is_json:
         return jsonify({"error": "Enviá JSON con el campo brief."}), 400
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Enviá un objeto JSON."}), 400
     brief = data.get("brief", "")
+    if not isinstance(brief, str) or not 10 <= len(brief.strip()) <= 2000:
+        return jsonify({"error": "Describí la idea en entre 10 y 2000 caracteres."}), 400
 
     m2 = data.get("m2")
     tipo = data.get("tipo")
     m2f = None
     if m2 is not None and m2 != "":
         try:
+            if isinstance(m2, bool):
+                raise ValueError
             m2f = float(m2)
-        except (TypeError, ValueError):
+            if not isfinite(m2f) or not 0 < m2f <= 1_000_000:
+                raise ValueError
+        except (TypeError, ValueError, OverflowError):
             return jsonify({"error": "m2 debe ser numérico si se envía."}), 400
 
-    if tipo is not None and tipo not in VALORES_REFERENCIA_POR_M2:
+    if tipo is not None and (not isinstance(tipo, str) or tipo not in VALORES_REFERENCIA_POR_M2):
         return jsonify({"error": "tipo inválido."}), 400
 
     try:
@@ -142,10 +156,13 @@ def api_bosquejo():
             ), 503
         if code == "openai_not_installed":
             return jsonify({"error": "Falta instalar dependencias de IA en el servidor."}), 500
-        return jsonify({"error": "No se pudo generar el bosquejo.", "code": code}), 502
+        return jsonify({"error": "No se pudo generar el bosquejo."}), 502
+    except Exception:
+        app.logger.exception("Error en el proveedor de IA")
+        return jsonify({"error": "No se pudo generar el bosquejo."}), 502
 
     return jsonify({"texto": texto})
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()

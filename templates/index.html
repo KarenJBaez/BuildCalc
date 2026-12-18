@@ -17,7 +17,7 @@
     <header class="site-header">
         <div class="container d-flex align-items-center justify-content-between py-3">
             <a class="brand-logo" href="/" aria-label="BuildCalc — inicio">
-                <img src="{{ url_for('static', filename='img/logo.svg') }}" width="120" height="32" alt="BuildCalc">
+                <img src="{{ url_for('static', filename='IMG/logo.svg') }}" width="120" height="32" alt="BuildCalc">
             </a>
             <span class="brand-tag text-muted small d-none d-md-inline">Estimación de obra</span>
         </div>
@@ -29,7 +29,7 @@
                 <p class="hero-eyebrow">Herramienta de estudio</p>
                 <h1 id="hero-title" class="hero-title">Presupuesto claro, en pocos pasos</h1>
                 <p class="hero-lead">
-                    Obtené un desglose orientativo por categorías. Los valores son referencia y pueden ajustarse según tu mercado y proyecto.
+                    Obtené un desglose orientativo por categorías. Ingresá tu propio costo por m² o probá la calculadora con valores ficticios.
                 </p>
                 <a class="btn btn-primary btn-pill" href="#calculadora">Comenzar</a>
             </div>
@@ -89,7 +89,7 @@
                             </div>
 
                             <fieldset class="mb-4">
-                                <legend class="form-label fw-medium mb-3">Tipo de obra (referencia $/m²)</legend>
+                                <legend class="form-label fw-medium mb-3">Tipo de obra (valores de demostración)</legend>
                                 <div class="row g-3" id="tipo-grid">
                                     <div class="col-md-4">
                                         <button type="button" class="tipo-card w-100 text-start" data-tipo="economico"
@@ -117,12 +117,18 @@
                             </fieldset>
 
                             <div class="mb-4">
+                                <label for="precio-m2" class="form-label fw-medium">Costo propio por m² (ARS)</label>
+                                <input type="number" class="form-control form-control-lg" id="precio-m2" name="precio_m2"
+                                       min="0.01" max="100000000" step="any" inputmode="decimal"
+                                       placeholder="Opcional: ingresá un costo actualizado">
+                                <p class="form-text mb-0">Si lo dejás vacío, se usan los valores ficticios de la demo, no precios de mercado.</p>
+                            </div>
+
+                            <div class="mb-4">
                                 <label for="extras" class="form-label fw-medium">Extras puntuales</label>
-                                <select class="form-select form-select-lg" id="extras" name="extras">
-                                    <option value="0">Sin extras</option>
-                                    <option value="20000">Pileta (+ $20.000)</option>
-                                    <option value="15000">Cochera (+ $15.000)</option>
-                                </select>
+                                <input type="number" class="form-control form-control-lg" id="extras" name="extras"
+                                       min="0" max="1000000000" step="any" inputmode="decimal" value="0">
+                                <p class="form-text mb-0">Importe adicional en ARS (p. ej. cochera o pileta), según tus propias cotizaciones.</p>
                             </div>
 
                             <div class="mb-4">
@@ -134,7 +140,7 @@
 
                             <div class="mb-4 bosquejo-block">
                                 <label for="idea-cliente" class="form-label fw-medium">Idea del cliente</label>
-                                <textarea class="form-control" id="idea-cliente" name="idea" rows="4"
+                                <textarea class="form-control" id="idea-cliente" name="idea" rows="4" maxlength="2000"
                                           placeholder="Ej.: casa de una planta, patio amplio, mucha luz norte, techo plano accesible…"></textarea>
                                 <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
                                     <button type="button" class="btn btn-outline-secondary btn-pill" id="btn-bosquejo-ia" {% if not ia_bosquejo %}disabled{% endif %}>
@@ -143,7 +149,7 @@
                                     <span class="small text-muted" id="bosquejo-estado" aria-live="polite"></span>
                                 </div>
                                 {% if not ia_bosquejo %}
-                                <p class="form-text mb-0 mt-2">El bosquejo con IA se activa configurando <code>OPENAI_API_KEY</code> en el servidor (ver <span class="text-nowrap">DEPLOY.md</span>).</p>
+                                <p class="form-text mb-0 mt-2">El bosquejo asistido por IA no está disponible en esta instancia.</p>
                                 {% endif %}
                                 <div id="bosquejo-salida" class="bosquejo-salida mt-3 d-none" aria-live="polite"></div>
                             </div>
@@ -160,8 +166,8 @@
                 </div>
 
                 <p class="small text-muted mt-3 mb-0 legal-note">
-                    Los importes son estimaciones orientativas en pesos argentinos (ARS), con coeficientes de referencia.
-                    No reemplazan mediciones, pliegos ni cotizaciones de proveedores. Ajustá los valores según tu obra y zona.
+                    Los valores predeterminados son ficticios, para demostración. Los importes personalizados son estimaciones en pesos argentinos (ARS).
+                    No reemplazan mediciones, pliegos ni cotizaciones de proveedores. Ingresá costos actualizados para tu obra y zona.
                 </p>
             </div>
         </section>
@@ -182,6 +188,6 @@
         window.__DESGLOSE_PCT_SSR__ = {{ desglose_pct | tojson }};
         window.__IA_BOSQUEJO__ = {{ ia_bosquejo | tojson }};
     </script>
-    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='Js/script.js') }}"></script>
 </body>
 </html>
