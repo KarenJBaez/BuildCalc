@@ -4,13 +4,13 @@ Herramienta web de estimación preliminar de costos de construcción, desarrolla
 
 ## Funcionalidades
 
-- Cálculo por superficie, sistema constructivo, nivel, costo por m² y superficies adicionales; USD o ARS mediante cotización manual.
+- Cálculo por superficie, sistema constructivo, nivel, costo por m² y superficies adicionales; USD o ARS mediante cotización automática del dólar blue o manual.
 - Desglose orientativo de materiales (50 %), mano de obra (40 %) y otros (10 %).
 - Exportación de presupuestos en PDF.
 - API JSON con validación de datos.
 - Bosquejos conceptuales de texto con IA (opcional, desactivado por defecto).
 
-**Referencias suministradas para BuildCalc (USD/m²):** tradicional base 1.300 y premium 1.700; en seco con contenedor base 700 y premium 1.100; cocheras, pérgolas y decks 300. Cotización a ARS ingresada manualmente, sin consulta automática. Los porcentajes son simplificaciones y no reemplazan cómputos ni cotizaciones profesionales.
+**Referencias suministradas para BuildCalc (USD/m²):** tradicional base 1.300 y premium 1.700; en seco con contenedor base 700 y premium 1.100; cocheras, pérgolas y decks 300. Cotización automática de venta del dólar blue según Ámbito Financiero, vía DolarApi (caché de 5 minutos), con alternativa manual si no está disponible. El PDF conserva la cotización utilizada. Los porcentajes son simplificaciones y no reemplazan cómputos ni cotizaciones profesionales.
 
 ## Diseño
 
