@@ -14,7 +14,7 @@ Herramienta web de estimación preliminar de costos de construcción, desarrolla
 
 ## Diseño
 
-Interfaz en negro y gris grafito, adaptable a escritorio y móvil. La portada incluye una imagen arquitectónica ilustrativa generada con IA; la imagen nocturna ya formaba parte del proyecto. No representan obras ejecutadas por la autora.
+Interfaz en negro y gris grafito, adaptable a escritorio y móvil. La portada incluye una imagen arquitectónica ilustrativa de una vivienda de dos plantas generada con IA; la imagen nocturna ya formaba parte del proyecto. No representan obras ejecutadas por la autora.
 
 ## Tecnologías
 
