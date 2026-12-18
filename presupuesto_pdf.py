@@ -108,9 +108,9 @@ class PresupuestoPDF(FPDF):
         self.set_text_color(92, 88, 82)
         self.cell(0, 6, f"Fecha: {hoy}")
         self.ln(8)
-        self.multi_cell(0, 5, "Costo por m² ingresado por el usuario." if d["personalizado"] else "Estimación con precios de referencia.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.multi_cell(0, 5, "Estimación con precios de referencia.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         if d["moneda"] == "ARS":
-            self.multi_cell(0, 5, f"Cotización ingresada: {fmt(d['cotizacion'])} por USD. Equivalente: {_fmt_moneda(d['total_usd'], 'USD')}.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            self.multi_cell(0, 5, f"Cotización aplicada: {fmt(d['cotizacion'])} por USD. Equivalente: {_fmt_moneda(d['total_usd'], 'USD')}.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         self.ln(4)
         self.set_text_color(28, 27, 25)
 

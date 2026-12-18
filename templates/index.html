@@ -53,14 +53,13 @@
                     <div class="card-body p-4 p-md-5">
                         <form id="form-presupuesto" novalidate>
                             <div class="mb-4">
-                                <label for="m2" class="form-label fw-medium">Superficie a estimar</label>
+                                <label for="m2" class="form-label fw-medium">Superficie de vivienda (sin adicionales)</label>
                                 <div class="input-group">
                                     <input type="number" class="form-control form-control-lg" id="m2" name="m2"
                                            inputmode="decimal" min="0" step="any" required
                                            placeholder="Ej.: 120" autocomplete="off">
                                     <span class="input-group-text">m²</span>
                                 </div>
-                                <p class="form-text mb-0">Superficie de vivienda sumando todos los niveles, sin cocheras, pérgolas ni decks.</p>
                             </div>
 
                             <fieldset class="mb-4">
@@ -83,19 +82,11 @@
                                     </div>
                                     {% endfor %}
                                 </div>
-                                <p id="tipo-resumen" class="small text-muted mt-2 mb-0" aria-live="polite"></p>
+                                <p id="tipo-resumen" class="visually-hidden" aria-live="polite"></p>
                             </fieldset>
 
-                            <div class="mb-4">
-                                <label for="precio-m2" class="form-label fw-medium">Costo propio por m² (USD)</label>
-                                <input type="number" class="form-control form-control-lg" id="precio-m2" name="precio_m2"
-                                       min="0.01" max="100000000" step="any" inputmode="decimal" placeholder="Opcional">
-                                <p class="form-text mb-0">Si lo dejás vacío, se usa el precio de referencia seleccionado.</p>
-                            </div>
-
                             <fieldset class="mb-4">
-                                <legend class="form-label fw-medium">Superficies adicionales</legend>
-                                <p class="form-text mt-0">USD {{ precio_adicional }} / m² para cada rubro. No sumar estas superficies a los m² de vivienda.</p>
+                                <legend class="form-label fw-medium">Superficies adicionales (USD {{ precio_adicional }}/m²)</legend>
                                 <div class="row g-2">
                                     {% for clave, etiqueta in [('cochera','Cochera'), ('pergola','Pérgola'), ('deck','Deck')] %}
                                     <div class="col-12 col-sm-4">
@@ -115,17 +106,19 @@
                                     <option value="ARS">Pesos argentinos (ARS)</option>
                                 </select>
                                 <div class="mt-3" id="cotizacion-wrap" hidden>
-                                    <label for="cotizacion" class="form-label">Cotización: ARS por USD</label>
-                                    <input type="number" class="form-control form-control-lg" id="cotizacion" min="0.01" max="100000000" step="any" inputmode="decimal" placeholder="Ingresá la cotización acordada">
-                                    <p class="form-text mb-0">Se aplica a todo el presupuesto y queda registrada en el PDF. No es una cotización automática.</p>
+                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                        <label for="cotizacion" class="form-label mb-0">Cotización: ARS por USD</label>
+                                        <button type="button" id="cotizacion-auto" class="btn btn-sm btn-outline-secondary py-1 px-2">Usar dólar blue</button>
+                                    </div>
+                                    <div class="quote-status small mb-2 text-muted" id="cotizacion-status" role="status"></div>
+                                    <input type="number" class="form-control form-control-lg" id="cotizacion" min="0.01" max="100000000" step="any" inputmode="decimal" placeholder="Cotización automática o manual">
                                 </div>
                             </fieldset>
 
                             <div class="mb-4">
-                                <label for="proyecto-nombre" class="form-label fw-medium">Nombre del proyecto</label>
+                                <label for="proyecto-nombre" class="form-label fw-medium">Nombre del proyecto (opcional)</label>
                                 <input type="text" class="form-control form-control-lg" id="proyecto-nombre" name="proyecto"
                                        maxlength="120" placeholder="Ej.: Vivienda SM — Lote 12" autocomplete="off">
-                                <p class="form-text mb-0">Aparece en el encabezado del PDF (opcional).</p>
                             </div>
 
                             {% if ia_bosquejo %}
@@ -156,8 +149,8 @@
                 </div>
 
                 <p class="small text-muted mt-3 mb-0 legal-note">
-                    Precios orientativos en USD. La conversión a ARS utiliza la cotización ingresada por el usuario.
-                    No reemplazan mediciones, pliegos ni cotizaciones de proveedores. Ingresá costos actualizados para tu obra y zona.
+                    Precios orientativos en USD. La conversión a ARS utiliza la cotización aplicada al calcular.
+                    No reemplazan mediciones, pliegos ni cotizaciones de proveedores.
                 </p>
                 </div>
                 <aside class="calc-sidebar" aria-label="Criterios de estimación">

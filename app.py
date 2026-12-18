@@ -19,6 +19,7 @@ from presupuesto_core import (
     validar_entrada,
 )
 from presupuesto_pdf import generar_pdf_bytes
+from cotizacion import consultar_blue
 
 app = Flask(
     __name__,
@@ -52,6 +53,18 @@ def api_config():
             "moneda": "USD",
         }
     )
+
+
+@app.route("/api/cotizacion", methods=["GET"])
+def api_cotizacion():
+    try:
+        response = jsonify(consultar_blue())
+    except Exception:
+        app.logger.warning("No se pudo consultar la cotización de dólar blue")
+        response = jsonify({"error": "No se pudo obtener la cotización automática."})
+        response.status_code = 503
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.route("/api/reglas", methods=["GET"])
